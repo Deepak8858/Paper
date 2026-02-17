@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_genius_scan/flutter_genius_scan.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'screens/home_screen.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart' as DotEnv;
 import 'components/care_view.dart';
 import 'components/center_next_button.dart';
 import 'components/mood_diary_vew.dart';
@@ -7,28 +10,36 @@ import 'components/relax_view.dart';
 import 'components/splash_view.dart';
 import 'components/top_back_skip_view.dart';
 import 'components/welcome_view.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart' as DotEnv;
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await DotEnv.dotenv.load(fileName: ".env");
-  runApp(MyApp());
+  
+  final prefs = await SharedPreferences.getInstance();
+  final bool isFirstRun = prefs.getBool('isFirstRun') ?? true;
+  
+  runApp(MyApp(isFirstRun: isFirstRun));
 }
 
-class MyApp extends StatefulWidget {
-  @override
-  _MyAppState createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
+class MyApp extends StatelessWidget {
+  final bool isFirstRun;
+  
+  const MyApp({Key? key, required this.isFirstRun}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      home: Scaffold(
-          body: IntroductionAnimationScreen()),
+      title: 'Paper',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        visualDensity: VisualDensity.adaptivePlatformDensity,
+      ),
+      home: isFirstRun ? IntroductionAnimationScreen() : HomeScreen(),
     );
   }
 }
+
 class IntroductionAnimationScreen extends StatefulWidget {
   const IntroductionAnimationScreen({Key? key}) : super(key: key);
 
@@ -60,7 +71,6 @@ class _IntroductionAnimationScreenState
 
   @override
   Widget build(BuildContext context) {
-    print(_animationController?.value);
     return Scaffold(
       backgroundColor: Color(0xffF7EBE1),
       body: ClipRect(
@@ -132,37 +142,16 @@ class _IntroductionAnimationScreenState
       _animationController?.animateTo(0.8);
     } else if (_animationController!.value > 0.6 &&
         _animationController!.value <= 0.8) {
-      _signUpClick();
+      _finishOnboarding();
     }
   }
 
-  void _signUpClick() {
-    Navigator.pop(context);
+  void _finishOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isFirstRun', false);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => HomeScreen()),
+    );
   }
 }
-
-// class MyScaffoldBody extends StatelessWidget {
-//   @override
-//   Widget build(BuildContext context) {
-//     return Center(
-//         child: ElevatedButton(
-//           onPressed: () {
-//             FlutterGeniusScan.scanWithConfiguration({
-//               'source': 'camera',
-//               'multiPage': true,
-//             }).then((result) {
-//               String pdfUrl = result['pdfUrl'];
-//               OpenFile.open(pdfUrl.replaceAll("file://", '')).then(
-//                       (result) => debugPrint(result.message),
-//                   onError: (error) => displayError(context, error));
-//             }, onError: (error) => displayError(context, error));
-//           },
-//           child: Text("Scan a doc"),
-//         ));
-//   }
-//
-//   void displayError(BuildContext context, PlatformException error) {
-//     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message!)));
-//   }
-// }
-
